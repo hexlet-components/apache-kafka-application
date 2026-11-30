@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+language=${1:?choose go, java or python}
+shift
+case "$language" in
+go)
+	if [ ! -x app-go ] || [ main.go -nt app-go ]; then go build -o app-go .; fi
+	exec ./app-go "$@"
+	;;
+java) exec java -cp '../application/target/dependency/*' Offsets.java "$@" ;;
+python) exec ../application/.venv/bin/python offsets.py "$@" ;;
+*)
+	echo 'choose go, java or python' >&2
+	exit 2
+	;;
+esac

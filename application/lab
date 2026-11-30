@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export KAFKA_BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP_SERVERS:-localhost:19092}"
+export KAFKA_TOPIC="${KAFKA_TOPIC:-application-orders}"
+export KAFKA_GROUP="${KAFKA_GROUP:-application-reader}"
+export DATABASE_URL="${DATABASE_URL:-postgresql://lesson:lesson@localhost:25432/orders}"
+# libpq разбирает URI; параметры в конце меняют только адрес внутри контейнера
+case "$DATABASE_URL" in
+*\?*) container_database_url="$DATABASE_URL&host=localhost&port=5432" ;;
+*) container_database_url="$DATABASE_URL?host=localhost&port=5432" ;;
+esac
+compose=(docker compose -p kafka-course-application -f compose.yml)
+command="${1:-help}"
+shift || true
+case "$command" in
+up) "${compose[@]}" up -d --wait ;;
+down) "${compose[@]}" down -v ;;
+reset)
+	"${compose[@]}" exec -T postgres psql "$container_database_url" -v ON_ERROR_STOP=1 -c 'TRUNCATE orders, outbox, processed_events, order_results RESTART IDENTITY'
+	"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --delete --if-exists --topic "$KAFKA_TOPIC"
+	for attempt in {1..20}; do
+		if "${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --create --topic "$KAFKA_TOPIC" --partitions 1 --replication-factor 1; then exit 0; fi
+		sleep 1
+	done
+	exit 1
+	;;
+status)
+	"${compose[@]}" exec -T postgres psql "$container_database_url" -c 'TABLE orders; TABLE outbox; TABLE processed_events; TABLE order_results;'
+	"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9094 --describe --group "$KAFKA_GROUP"
+	;;
+sql) "${compose[@]}" exec -T postgres psql "$container_database_url" -v ON_ERROR_STOP=1 "$@" ;;
+prepare)
+	language="${1:?choose go, java or python}"
+	case "$language" in
+	go) go build -o app-go . ;;
+	java) mvn -q compile dependency:copy-dependencies ;;
+	python)
+		uv venv --python 3.14 .venv
+		uv pip install --python .venv/bin/python -r requirements.txt
+		;;
+	*)
+		echo 'choose go, java or python' >&2
+		exit 2
+		;;
+	esac
+	;;
+go) exec ./app-go "$@" ;;
+java) exec java -cp 'target/classes:target/dependency/*' App "$@" ;;
+python) exec .venv/bin/python app.py "$@" ;;
+*)
+	echo './lab up|reset|status|sql|down|prepare LANGUAGE|LANGUAGE COMMAND'
+	exit 2
+	;;
+esac

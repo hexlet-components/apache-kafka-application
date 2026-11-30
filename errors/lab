@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export KAFKA_TOPIC="${KAFKA_TOPIC:-errors-orders}"
+export KAFKA_GROUP="${KAFKA_GROUP:-errors-reader}"
+language=${1:?choose reset, go, java or python}
+shift
+case "$language" in
+reset)
+	compose=(docker compose -p kafka-course-application -f ../application/compose.yml)
+	database="${DATABASE_URL:-postgresql://lesson:lesson@localhost:25432/orders}"
+	"${compose[@]}" exec -T postgres psql -U lesson -d "${database##*/}" -v ON_ERROR_STOP=1 -c 'TRUNCATE orders, outbox, processed_events, order_results'
+	for topic in "$KAFKA_TOPIC" "$KAFKA_TOPIC-dlt"; do
+		"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --delete --if-exists --topic "$topic"
+		"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --create --topic "$topic" --partitions 1 --replication-factor 1
+	done
+	;;
+go) exec go run . "$@" ;;
+java)
+	javac -cp '../application/target/classes:../application/target/dependency/*' Errors.java
+	exec java -cp '.:../application/target/classes:../application/target/dependency/*' Errors "$@"
+	;;
+python) exec ../application/.venv/bin/python errors.py "$@" ;;
+*) exit 2 ;;
+esac

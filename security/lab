@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+compose=(docker compose -p kafka-course-security -f compose.yml)
+cli() { "${compose[@]}" exec -T kafka "/opt/kafka/bin/$1.sh" "${@:2}"; }
+case "${1:-}" in
+up)
+	[ -f secrets/server.p12 ] || bash prepare.sh
+	"${compose[@]}" up -d
+	ready=false
+	for attempt in $(seq 1 60); do
+		if cli kafka-topics --bootstrap-server kafka:9092 --list >/dev/null 2>&1; then
+			ready=true
+			break
+		fi
+		sleep 1
+	done
+	"$ready" || {
+		"${compose[@]}" logs kafka
+		exit 1
+	}
+	cli kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic secure-orders --partitions 1 --replication-factor 1
+	cli kafka-acls --bootstrap-server kafka:9092 --add --allow-principal User:publisher --operation Write --operation Describe --topic secure-orders
+	cli kafka-acls --bootstrap-server kafka:9092 --add --allow-principal User:reader --operation Read --operation Describe --topic secure-orders
+	cli kafka-acls --bootstrap-server kafka:9092 --add --allow-principal User:reader --operation Read --group secure-reader
+	;;
+go)
+	shift
+	exec go run . "$@"
+	;;
+java)
+	shift
+	javac -cp '../application/target/dependency/*' Secure.java
+	exec java -cp '.:../application/target/dependency/*' Secure "$@"
+	;;
+python)
+	shift
+	exec ../application/.venv/bin/python secure.py "$@"
+	;;
+down) "${compose[@]}" down --volumes ;;
+*)
+	echo 'use up, go|java|python send|read, down' >&2
+	exit 2
+	;;
+esac

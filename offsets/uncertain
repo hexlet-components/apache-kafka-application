@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+compose=(docker compose -p kafka-course-uncertain -f uncertain-compose.yml)
+command=${1:-run}
+if [ "$command" = down ]; then
+	"${compose[@]}" down -v
+	exit
+fi
+# Каждый запуск начинает отдельный опыт с новой первой потерей Produce-ответа
+"${compose[@]}" up -d --wait --force-recreate
+uncertain_topic="uncertain-orders-${RANDOM}"
+"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --create --topic "$uncertain_topic" --partitions 1 --replication-factor 1
+set +e
+printf '%s\n' '{"event_id":"uncertain-1","order_id":"order-901","status":"paid"}' |
+	"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server proxy:29093 --topic "$uncertain_topic" --sync --command-property acks=all --command-property retries=0 --command-property enable.idempotence=false --command-property request.timeout.ms=1000 --command-property delivery.timeout.ms=3000 --command-property max.block.ms=10000
+result=$?
+set -e
+if [ "$result" -eq 0 ]; then
+	echo 'expected producer timeout was not reproduced' >&2
+	exit 1
+fi
+"${compose[@]}" logs --no-log-prefix proxy
+"${compose[@]}" exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9094 --topic "$uncertain_topic" --partition 0 --offset 0 --max-messages 1 --timeout-ms 10000 --command-property enable.auto.commit=false

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+language=${1:?choose go, java or python}
+shift
+case "$language" in
+  go) exec go run main.go "$@" ;;
+  java)
+    javac -cp '../application/target/dependency/*' Contract.java
+    exec java -cp '.:../application/target/dependency/*' Contract "$@"
+    ;;
+  python) exec ../application/.venv/bin/python contract.py "$@" ;;
+  *) exit 2 ;;
+esac
