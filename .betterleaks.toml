@@ -13,3 +13,8 @@ regexes = [
   '''password[=:] ?"?(changeit|\$role-lab)''',
   '''KAFKA_SSL_(KEYSTORE|KEY)_PASSWORD: changeit''',
 ]
+
+# Сам список выше содержит эти строки, поэтому файл конфига не сканируется.
+[[allowlists]]
+description = "Файл с описанием исключений"
+paths = ['''\.betterleaks\.toml$''']
