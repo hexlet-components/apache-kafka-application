@@ -1,0 +1,15 @@
+# Пароли учебного стенда открыты намеренно. Стенд слушает только 127.0.0.1,
+# пароли печатают README и уроки курса, а сертификаты security/prepare.sh
+# выпускает заново при каждой подготовке.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Учебные пароли стенда: lesson, changeit и роли с суффиксом -lab"
+regexTarget = "line"
+regexes = [
+  '''postgresql://lesson:lesson@localhost:25432/orders''',
+  '''POSTGRES_PASSWORD: lesson''',
+  '''password[=:] ?"?(changeit|\$role-lab)''',
+  '''KAFKA_SSL_(KEYSTORE|KEY)_PASSWORD: changeit''',
+]
