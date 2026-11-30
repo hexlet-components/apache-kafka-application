@@ -17,3 +17,103 @@ updates:
       github-actions-major:
         patterns: ["*"]
         update-types: ["major"]
+  - package-ecosystem: "gomod"
+    cooldown:
+      default-days: 7
+    directory: "/application"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "gomod"
+    cooldown:
+      default-days: 7
+    directory: "/errors"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "gomod"
+    cooldown:
+      default-days: 7
+    directory: "/offsets"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "gomod"
+    cooldown:
+      default-days: 7
+    directory: "/security"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "gomod"
+    cooldown:
+      default-days: 7
+    directory: "/transactions"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "maven"
+    cooldown:
+      default-days: 7
+    directory: "/application"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "pip"
+    cooldown:
+      default-days: 7
+    directory: "/application"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "docker-compose"
+    cooldown:
+      default-days: 7
+    directory: "/application"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "docker-compose"
+    cooldown:
+      default-days: 7
+    directory: "/security"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]
+  - package-ecosystem: "docker-compose"
+    cooldown:
+      default-days: 7
+    directory: "/offsets"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "automated"]

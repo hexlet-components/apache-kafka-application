@@ -9,9 +9,49 @@ local fast = new Mapping<String, Step> {
   ["rumdl"] = Builtins.rumdl
   ["typos"] = Builtins.typos
   ["jactionlint"] = Builtins.jactionlint
+  ["compose-config"] {
+    glob = List("**/compose.yml", "**/*-compose.yml")
+    check = "for f in {{files}}; do docker compose -f $f config --quiet || exit 1; done"
+  }
+  ["shellcheck"] {
+    glob = List("**/lab", "**/*.sh", "offsets/uncertain", "bin/*")
+    check = "shellcheck {{files}}"
+  }
+  ["ruff"] {
+    glob = List("**/*.py")
+    check = "ruff check {{files}}"
+    fix = "ruff check --fix {{files}}"
+  }
+  ["ruff-format"] {
+    glob = List("**/*.py")
+    check = "ruff format --check {{files}}"
+    fix = "ruff format {{files}}"
+  }
+  // Go-модулей несколько, golangci-lint запускается в каждом. contracts без
+  // go.mod, его main.go проверяет gofmt.
+  ["golangci-lint"] {
+    glob = List("**/*.go", "**/go.mod", ".golangci.yml")
+    check = """
+for d in application errors offsets security transactions; do
+  (cd $d && golangci-lint run ./... && golangci-lint fmt --diff) || exit 1
+done
+test -z "$(gofmt -l contracts)"
+"""
+    fix = """
+for d in application errors offsets security transactions; do
+  (cd $d && golangci-lint run --fix ./... && golangci-lint fmt) || exit 1
+done
+gofmt -w contracts
+"""
+  }
 }
 
 local all = (fast) {
+  // Уязвимости в зависимостях Go, Maven и pip. Идёт по базе OSV, нужна сеть.
+  ["osv-scanner"] {
+    glob = List("**/go.mod", "**/go.sum", "**/pom.xml", "**/requirements.txt")
+    check = "osv-scanner scan source --no-ignore -r ."
+  }
   ["lychee"] {
     glob = List("**/*.md")
     check = "lychee --config lychee.toml --no-progress {{files}}"

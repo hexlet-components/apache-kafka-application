@@ -1,25 +1,34 @@
 [tools]
+"aqua:golangci/golangci-lint" = "latest"
 betterleaks = "latest"
+go = "1.27.4"
 hk = "2"
 jactionlint = "latest"
+java = "temurin-21"
 lychee = "latest"
+maven = "3.10.0"
 node = "26"
 "npm:@commitlint/cli" = "latest"
 "npm:@commitlint/config-conventional" = "latest"
+osv-scanner = "latest"
 pkl = "latest"
+python = "3.14"
 rumdl = "latest"
+ruff = "latest"
+shellcheck = "latest"
 typos = "latest"
+uv = "latest"
 
 # Задачи проекта живут здесь, Makefile только проксирует make <задача> в mise run.
-# Первая настройка (AGENTS.md) ставит зависимости стека в setup перед hk install
-# и заполняет test.
+# Зависимости программ студент ставит командой ./application/lab prepare, её же
+# вызывает bin/smoke-test, поэтому setup ставит только git-хуки.
 [tasks.setup]
 description = "Поставить зависимости и git-хуки"
 run = ["hk install"]
 
 [tasks.test]
-description = "Тесты стека"
-run = 'echo "test не настроен, см. AGENTS.md" >&2; exit 1'
+description = "Поднять стенд application и проверить запись туда-обратно"
+run = "bin/smoke-test"
 
 [tasks.check]
 description = "Все проверки, тот же набор, что гоняет CI"

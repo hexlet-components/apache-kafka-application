@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Проверяет все compose-файлы, поднимает стенд application, собирает программы
+# на Go, Java и Python и проверяет по каждой запись в Kafka, чтение и обработку
+# с записью в PostgreSQL. Остальные каталоги (contracts, offsets, errors,
+# security, transactions) проверяются только на сборку и синтаксис, их стенды
+# не поднимаются.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+cleanup() { ./application/lab down >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+for compose_file in application/compose.yml security/compose.yml offsets/uncertain-compose.yml; do
+  docker compose -f "$compose_file" config --quiet
+done
+
+# uv venv падает на существующем .venv, поэтому прежняя подготовка сбрасывается.
+rm -rf application/.venv application/target application/app-go
+for language in go java python; do
+  ./application/lab prepare "$language"
+done
+
+# Остальные программы собираются теми же инструментами, что в уроках.
+for dir in application errors offsets security transactions; do
+  (cd "$dir" && go build -o /dev/null .)
+done
+(cd contracts && go vet main.go)
+classpath='application/target/classes:application/target/dependency/*'
+javac -d "$(mktemp -d)" -cp "$classpath" application/App.java contracts/Contract.java errors/Errors.java \
+  offsets/Offsets.java security/Secure.java transactions/Transactions.java
+application/.venv/bin/python -m py_compile application/app.py contracts/contract.py errors/errors.py \
+  offsets/offsets.py offsets/timeout_proxy.py security/secure.py transactions/transactions.py
+
+./application/lab up
+for language in go java python; do
+  export KAFKA_TOPIC="smoke-$language-orders"
+  export KAFKA_GROUP="smoke-$language-reader"
+  ./application/lab reset
+  ./application/lab "$language" send event-1 order-101 created
+  ./application/lab "$language" read 1 | grep -q order-101
+  ./application/lab "$language" consume 1
+  [ "$(./application/lab sql -Atc 'SELECT sum(applied_count) FROM order_results')" = 1 ]
+  echo "$language работает"
+done
+
+echo "стенд работает"
