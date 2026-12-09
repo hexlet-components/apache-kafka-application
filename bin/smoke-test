@@ -37,7 +37,7 @@ for language in go java python; do
   export KAFKA_GROUP="smoke-$language-reader"
   ./application/lab reset
   ./application/lab "$language" send event-1 order-101 created
-  ./application/lab "$language" read 1 | grep -q order-101
+  grep -q order-101 <<< "$(./application/lab "$language" read 1)"
   ./application/lab "$language" consume 1
   [ "$(./application/lab sql -Atc 'SELECT sum(applied_count) FROM order_results')" = 1 ]
   echo "$language работает"
