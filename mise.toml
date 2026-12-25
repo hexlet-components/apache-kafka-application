@@ -1,6 +1,7 @@
 [tools]
 "aqua:golangci/golangci-lint" = "latest"
-betterleaks = "latest"
+# Закреплён мажор: во второй версии сменились параметры командной строки
+betterleaks = "2"
 go = "1.27.4"
 hk = "2"
 jactionlint = "latest"
